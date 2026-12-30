@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  MODULE: github.com/crashoverride/traefik-plugin-hostsfile
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      GOPATH: ${{ github.workspace }}/go
+      YAEGI_VERSION: v0.16.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: go/src/${{ env.MODULE }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Test
+        # Traefik loads plugins from a GOPATH layout, so Yaegi tests run in one too.
+        working-directory: go/src/${{ env.MODULE }}
+        run: |
+          test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+          go vet ./...
+          go test -race -count=1 ./...
+          go install github.com/traefik/yaegi/cmd/yaegi@${YAEGI_VERSION}
+          GO111MODULE=off "$GOPATH/bin/yaegi" test -v .
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+
+  # Loads the plugin in a real Traefik with .traefik.yml's testData, the way
+  # the plugin catalog validates it.
+  traefik:
+    runs-on: ubuntu-latest
+    env:
+      TRAEFIK_VERSION: v3.8.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Traefik
+        run: |
+          curl -fsSL "https://github.com/traefik/traefik/releases/download/${TRAEFIK_VERSION}/traefik_${TRAEFIK_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP" traefik
+      - name: Load the plugin
+        run: .github/scripts/smoke.sh "$RUNNER_TEMP/traefik"

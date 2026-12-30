@@ -1,0 +1,14 @@
+version: "2"
+
+linters:
+  enable:
+    - errorlint
+    - gosec
+    - misspell
+    - nonamedreturns   # named results misbehave under Yaegi
+    - revive
+    - unconvert
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec]   # tests read files they created in t.TempDir()
