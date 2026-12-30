@@ -20,7 +20,7 @@ func extractHosts(rule string) ([]string, bool) {
 // return value reports whether anything was skipped, so callers can log it.
 //
 // Do not use named results here or in other plugin code: under Yaegi they
-// keep their value from the previous call (see docs/spike-results.md).
+// keep their value from the previous call.
 func extractMatcherHosts(rule, matcher string) ([]string, bool) {
 	var hosts []string
 	skipped := false
