@@ -45,7 +45,7 @@ api: {}
 experimental:
   plugins:
     hostsfile:
-      moduleName: github.com/crashoverride/traefik-plugin-hostsfile
+      moduleName: github.com/Daxorinator/traefik-plugin-hostsfile
       version: v0.1.0
 
 providers:

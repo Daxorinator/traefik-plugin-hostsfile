@@ -1,6 +1,6 @@
 displayName: Hosts File
 type: provider
-import: github.com/crashoverride/traefik-plugin-hostsfile
+import: github.com/Daxorinator/traefik-plugin-hostsfile
 basePkg: hostsfile
 summary: Writes the hostnames of Traefik's routers to a hosts file, for CoreDNS, dnsmasq or Pi-hole to serve as local or split-horizon DNS.
 

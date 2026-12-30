@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  MODULE: github.com/crashoverride/traefik-plugin-hostsfile
+  MODULE: github.com/Daxorinator/traefik-plugin-hostsfile
 
 jobs:
   test:
