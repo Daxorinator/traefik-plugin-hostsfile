@@ -85,6 +85,49 @@ example.com {
 
 Start with `dryRun: true` to see in Traefik's log what would be written.
 
+## Compatibility
+
+The file uses the standard hosts format (`<address> <hostname>` per line), so
+any DNS server that reads hosts files can serve it. What differs is whether the
+server notices when the file changes.
+
+Works, picks up changes by itself:
+
+| Server | How |
+| --- | --- |
+| CoreDNS | `hosts <file> { reload 5s; fallthrough }`, as above |
+| dnsmasq | `hostsdir=<directory>`: it watches the directory. Use the directory, not `addn-hosts=<file>`, which is only reread on `SIGHUP` |
+| Pi-hole v6 | It is dnsmasq underneath: add `hostsdir=<directory>` to `misc.dnsmasq_lines` and mount the directory into the container |
+
+Works, with a delay or a reload:
+
+| Server | Why | Workaround |
+| --- | --- | --- |
+| dnsmasq with `addn-hosts=` | Reads the file at start and on `SIGHUP` only | Use `hostsdir=` instead |
+| AdGuard Home | Reads it as a hosts-syntax filter list, refreshed on the filter update interval | Add the file as a local filter list and accept the delay, or put CoreDNS in front for the zone (below) |
+| PowerDNS Recursor | `etc-hosts-file` + `export-etc-hosts` are read at start | Reload it after changes, or forward the zone (below) |
+
+Not compatible: Unbound, BIND, Knot, PowerDNS Authoritative, Technitium,
+Windows DNS. These don't read hosts files at all; they take zone files or
+`local-data` lines in their own formats, or records through an API.
+Workaround: run CoreDNS (or dnsmasq) next to them for just this zone, serving
+the file, and forward the zone to it:
+
+```
+# Unbound
+forward-zone:
+    name: "example.com"
+    forward-addr: 127.0.0.1@5353
+
+# BIND
+zone "example.com" { type forward; forward only; forwarders { 127.0.0.1 port 5353; }; };
+```
+
+Technitium and Windows DNS can do the same with a conditional forwarder.
+
+Don't point `path` at `/etc/hosts` or any file that holds other entries: the
+plugin owns the whole file and rewrites it.
+
 ## Configuration
 
 | Option | Default | Meaning |
@@ -109,8 +152,8 @@ Start with `dryRun: true` to see in Traefik's log what would be written.
 - The plugin runs in Traefik's default Yaegi runtime. Under the experimental
   Yaegi v2 runtime, file access is limited to `settings.mounts`, so add the
   file's directory there.
-- The whole file is the plugin's: don't keep hand-written entries in it. Use a
-  second `hosts` block or file for those.
+- The whole file is the plugin's: keep hand-written entries in a second file
+  or `hosts` block.
 
 ## Development
 
